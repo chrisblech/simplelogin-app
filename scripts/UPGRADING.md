@@ -18,6 +18,14 @@ docker compose -p simplelogin pull migration && docker compose -p simplelogin up
 docker logs sl-migration     # "Running upgrade ..." ohne Fehler
 ```
 
+Seit 2026-12-23 bekommt `postgres` in compose.yaml nur noch `POSTGRES_*`
+(statt `env_file: .env`), damit ein `SL_VERSION`-Wechsel sl-db nicht mehr
+neu erstellt. app, email, job-runner und postfix haben `restart: true` an der
+postgres-Abhängigkeit: Wird die DB doch neu erstellt, stoppt Compose sie vorher
+und startet sie danach (sonst Crash-Loop des alten job-runner, Arcane meldet
+„crashed“). Der **erste** Deploy nach dieser Änderung erstellt sl-db noch
+einmal neu (kurzer Ausfall).
+
 Hinweis: SQL per Heredoc an `psql` braucht `docker exec -i`, sonst wird es
 still ignoriert.
 
