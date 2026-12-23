@@ -18,9 +18,12 @@ docker compose -p simplelogin pull migration && docker compose -p simplelogin up
 docker logs sl-migration     # "Running upgrade ..." ohne Fehler
 ```
 
-Seit 2026-12-23 bekommt `postgres` in compose.yaml nur noch `POSTGRES_*`
-(statt `env_file: .env`), damit ein `SL_VERSION`-Wechsel sl-db nicht mehr
-neu erstellt. app, email, job-runner und postfix haben `restart: true` an der
+Seit 2026-12-23 bekommen `postgres` (nur `POSTGRES_*`) und `postfix` (nur
+`DOMAIN`, `SUBDOMAIN`, `POSTGRES_USER`, `POSTGRES_PASSWORD`,
+`SPAMHAUS_DQS_KEY`, `MAIL_CONFIG`) in compose.yaml kein `env_file: .env`
+mehr, damit ein `SL_VERSION`-Wechsel sl-db und postfix nicht mehr neu
+erstellt. Braucht ein neues Postfix-Image weitere Variablen, dort ergänzen.
+Das DB-Volume heißt seit 2026-12-23 `simplelogin_db` (vorher `pqdata`). app, email, job-runner und postfix haben `restart: true` an der
 postgres-Abhängigkeit: Wird die DB doch neu erstellt, stoppt Compose sie vorher
 und startet sie danach (sonst Crash-Loop des alten job-runner, Arcane meldet
 „crashed“). Der **erste** Deploy nach dieser Änderung erstellt sl-db noch
