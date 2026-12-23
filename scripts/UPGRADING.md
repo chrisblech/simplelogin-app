@@ -115,6 +115,14 @@ in `/opt/arcane-projects/simplelogin/.env`. Berührt nur `app/auth/views/oidc.py
   (`scripts/run-test.sh` startet nur Postgres); der Preflight startet beides.
 - Bekannte, bereits bestehende `ruff format`-Abweichungen aus dem
   Blacklist-Branch: `app/regex_utils.py`, `app/user_audit_log_utils.py`.
+- `app/sender_blacklist.py` cacht Muster 5 min (`TTLCache`). Tests, die
+  Muster anlegen, müssen danach `clear_sender_blacklist_cache()` aufrufen,
+  sonst sehen sie einen von früheren Tests gefüllten leeren Cache.
+- Seit v4.85 deklariert Upstream selbst `protobuf ~= 5.27`;
+  `fix/uv-lock-protobuf-conflict` ändert nur noch google-api-python-client,
+  google-auth-httplib2 und cachetools. Bei `uv.lock`-Konflikten dort besser
+  von **Upstreams** Lock ausgehen (`git show <tag>:uv.lock > uv.lock && uv lock`)
+  als von `--ours`: dann weichen nur die gewollten Pakete ab.
 - Neue Upstream-Migrationen vor dem Deploy ansehen (Extensions wie
   `pg_trgm`, `CREATE INDEX CONCURRENTLY`, Datenmigrationen). Der Preflight
   listet sie gegenüber dem zuletzt deployten Release auf.
@@ -134,4 +142,5 @@ in `/opt/arcane-projects/simplelogin/.env`. Berührt nur `app/auth/views/oidc.py
 | v4.82.3  | `fix_oidc_scopes` upstream gemergt, aus Liste entfernt |
 | v4.83.1  | Alembic-Merge (FIDO/Blacklist, Email-Canonical-Indizes); Import-Konflikt admin-create-user manuell im Deploy-Branch |
 | v4.83.5  | Deployt 2026-11-07 via Arcane. Alembic-Merge (partner_user-Indizes), danach Umstellung auf `upgrade heads`; Enum-Kollision 20 → `upgrade_lifetime = 1000` + Daten-Update; Import-Konflikt dauerhaft im Bulk-Branch gelöst; Blacklist-Branch ohne eigene Dependency; `prometheus-client` neu; Tests brauchen Redis; Preflight-Skript + Checks in sync-deploy eingeführt; Blacklist-Matching zurück auf `search` (Image neu gebaut, gleicher Tag; erster Build war `sha256:5f5ec924…`) |
-| v4.83.7  | Image gebaut 2026-11-25 (`sha256:3a239b6c…`, inkl. `feature/oidc-skip-mfa-amr`; erster Build ohne das Feature war `58d0dca4…`), noch nicht deployt. Beim Deploy `OIDC_SKIP_MFA_AMR=mfa` in .env setzen. Import-Konflikt `tests/test_email_handler.py` im Blacklist-Branch gelöst; keine neuen Migrationen; gunicorn 23, limits 4.1; neuer Docker-`ENTRYPOINT` (`scripts/docker-entrypoint.sh`, nur aktiv mit `SL_UID`; Services mit eigenem `entrypoint:` in compose.yaml umgehen ihn); optional `POSTFIX_BACKUP_PORT` |
+| v4.83.7  | Image gebaut 2026-11-25 (`sha256:3a239b6c…`, inkl. `feature/oidc-skip-mfa-amr`; erster Build ohne das Feature war `58d0dca4…`), deployt ca. 2026-12-17 (`OIDC_SKIP_MFA_AMR=mfa` steht in compose.yaml, `OAUTHLIB_RELAX_TOKEN_SCOPE` auskommentiert). Import-Konflikt `tests/test_email_handler.py` im Blacklist-Branch gelöst; keine neuen Migrationen; gunicorn 23, limits 4.1; neuer Docker-`ENTRYPOINT` (`scripts/docker-entrypoint.sh`, nur aktiv mit `SL_UID`; Services mit eigenem `entrypoint:` in compose.yaml umgehen ihn); optional `POSTFIX_BACKUP_PORT` |
+| v4.85.4  | Deployt 2026-12-23 (`sha256:bfb4ff9e…`, Dump `/dumps/pre-v4.85.4-cb.dump`). Großer Dependency-Sprung (SQLAlchemy 2.1, Flask 3, Werkzeug 3, psycopg 3, flask_admin 2.2, alembic 1.20); `DB_URI=postgresql://…` bleibt, Upstreams `pg_dialect` setzt psycopg 3 ein. Keine neuen Migrationen. Blacklist-Test brauchte Cache-Reset (schnellere Upstream-Suite); eigene protobuf-Zeile entfernt (Upstream pinnt selbst). Neu optional: `READINESS_TOKEN` (`/health/ready`), `LOG_FORMAT=json`, `MONITOR_*`, `CONTACT_CREATION_LIMIT` (Default 100/6 h) |
